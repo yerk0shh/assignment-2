@@ -1,50 +1,107 @@
 package com.narxoz.rpg;
 
-import com.narxoz.rpg.characterfactory.*;
-import com.narxoz.rpg.characters.GameCharacter;
-import com.narxoz.rpg.equipment.EquipmentFactory;
-import com.narxoz.rpg.equipment.magic.MagicFactory;
-import com.narxoz.rpg.equipment.medieval.MedievalFactory;
-import com.narxoz.rpg.equipment.ranger.RangerFactory;
+import com.narxoz.rpg.builder.*;
+import com.narxoz.rpg.enemy.Enemy;
+import com.narxoz.rpg.factory.*;
+import com.narxoz.rpg.prototype.EnemyRegistry;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        System.out.println("=== RPG Character Creation System ===");
+        EnemyDirector director = new EnemyDirector();
+        EnemyRegistry registry = new EnemyRegistry();
 
+        System.out.println("===== ABSTRACT FACTORY + BUILDER =====");
 
-        CharacterCreator warriorCreator = new WarriorCreator();
-        GameCharacter warrior = warriorCreator.createCharacter();
+        // --- Fire Dragon ---
+        Enemy fireDragon = director.createRaidBoss(
+                new BossEnemyBuilder(),
+                new FireComponentFactory()
+        );
+        fireDragon.setName("Fire Dragon");
 
-        EquipmentFactory medieval = new MedievalFactory();
-        warrior.equip(medieval);
+        printEnemy(fireDragon);
 
-        warrior.getStats();
-        warrior.useSpecialAbility();
+        // --- Ice Dragon ---
+        Enemy iceDragon = director.createRaidBoss(
+                new BossEnemyBuilder(),
+                new IceComponentFactory()
+        );
+        iceDragon.setName("Ice Dragon");
 
-        System.out.println("\n------------------------\n");
+        printEnemy(iceDragon);
 
+        // --- Shadow Dragon ---
+        Enemy shadowDragon = director.createRaidBoss(
+                new BossEnemyBuilder(),
+                new ShadowComponentFactory()
+        );
+        shadowDragon.setName("Shadow Dragon");
 
-        CharacterCreator mageCreator = new MageCreator();
-        GameCharacter mage = mageCreator.createCharacter();
+        printEnemy(shadowDragon);
 
-        EquipmentFactory magic = new MagicFactory();
-        mage.equip(magic);
+        System.out.println("\n===== PROTOTYPE REGISTRY =====");
 
-        mage.getStats();
-        mage.useSpecialAbility();
+        // Register base templates
+        registry.registerTemplate("goblin",
+                director.createMinion(new BasicEnemyBuilder(), new FireComponentFactory()));
 
-        System.out.println("\n------------------------\n");
+        registry.registerTemplate("dragon", fireDragon);
+        registry.registerTemplate("skeleton",
+                director.createMinion(new BasicEnemyBuilder(), new ShadowComponentFactory()));
 
-        // 🏹 Archer + Ranger
-        CharacterCreator archerCreator = new ArcherCreator();
-        GameCharacter archer = archerCreator.createCharacter();
+        System.out.println("Registered Templates: " + registry.listTemplates());
 
-        EquipmentFactory ranger = new RangerFactory();
-        archer.equip(ranger);
+        System.out.println("\n===== VARIANTS =====");
 
-        archer.getStats();
-        archer.useSpecialAbility();
+        // Elite Goblin
+        Enemy eliteGoblin = registry.createFromTemplate("goblin");
+        eliteGoblin.setName("Elite Goblin");
+        eliteGoblin.setHealth(eliteGoblin.getHealth() * 2);
+        eliteGoblin.setDamage(eliteGoblin.getDamage() * 2);
+        printEnemy(eliteGoblin);
+
+        // Champion Goblin
+        Enemy championGoblin = registry.createFromTemplate("goblin");
+        championGoblin.setName("Champion Goblin");
+        championGoblin.setHealth(championGoblin.getHealth() * 5);
+        championGoblin.setDamage(championGoblin.getDamage() * 5);
+        printEnemy(championGoblin);
+
+        // Goblin King
+        Enemy goblinKing = registry.createFromTemplate("goblin");
+        goblinKing.setName("Goblin King");
+        goblinKing.setHealth(goblinKing.getHealth() * 10);
+        goblinKing.setDamage(goblinKing.getDamage() * 10);
+        printEnemy(goblinKing);
+
+        // Ice Dragon Variant
+        Enemy iceDragonElite = registry.createFromTemplate("dragon");
+        iceDragonElite.setName("Elite Fire Dragon");
+        iceDragonElite.setHealth(iceDragonElite.getHealth() * 2);
+        printEnemy(iceDragonElite);
+
+        System.out.println("\n===== DEEP COPY PROOF =====");
+
+        Enemy original = registry.createFromTemplate("goblin");
+        Enemy clone = registry.createFromTemplate("goblin");
+
+        clone.setHealth(9999);
+
+        System.out.println("Original health: " + original.getHealth());
+        System.out.println("Clone health: " + clone.getHealth());
+    }
+
+    private static void printEnemy(Enemy enemy) {
+        System.out.println("---------------------------");
+        System.out.println("Name: " + enemy.getName());
+        System.out.println("Health: " + enemy.getHealth());
+        System.out.println("Damage: " + enemy.getDamage());
+        System.out.println("Defense: " + enemy.getDefense());
+        System.out.println("Speed: " + enemy.getSpeed());
+        System.out.println("Element: " + enemy.getElement());
+        System.out.println("AI: " + enemy.getAIBehavior());
+        System.out.println("Abilities count: " + enemy.getAbilities().size());
     }
 }
